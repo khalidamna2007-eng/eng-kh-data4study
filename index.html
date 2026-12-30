@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Programming Course Tracker</title>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--line:#26364d;--text:#eef4ff;--muted:#9aabc2;--accent:#68e0b2;--blue:#8eb7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1a2b43 0%,var(--bg) 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:28px 16px}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.tag{font-size:12px;letter-spacing:.16em;color:var(--accent);font-weight:800}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
+h1{font-size:clamp(30px,7vw,48px);line-height:1.05;margin:12px 0}.sub{color:var(--muted);margin:0 0 24px}.panel{background:linear-gradient(145deg,#17253a,#111b2b);border:1px solid var(--line);border-radius:22px;padding:22px;margin:18px 0;box-shadow:0 16px 40px #0003}
+.stats{display:flex;justify-content:space-between;align-items:end;gap:12px}.percent{font-size:38px;font-weight:850;color:var(--accent)}.muted{color:var(--muted);font-size:13px}
+.track{height:11px;background:#26364d;border-radius:20px;overflow:hidden;margin:14px 0 8px}.fill{height:100%;width:0;background:linear-gradient(90deg,#54cfa4,#9af0ca);border-radius:20px;transition:width .25s}
+h2{font-size:18px;margin:0 0 12px}.lesson{display:flex;align-items:center;gap:14px;padding:15px 14px;border:1px solid var(--line);background:#121d2d;border-radius:15px;margin:9px 0;cursor:pointer;transition:.15s}.lesson:hover{border-color:#54718e;transform:translateY(-1px)}.lesson.done{background:#122a2a;border-color:#28634f}.check{width:23px;height:23px;flex:0 0 23px;border:2px solid #647890;border-radius:7px;display:grid;place-items:center;color:#092018;font-weight:900}.done .check{background:var(--accent);border-color:var(--accent)}.name{font-weight:650}.done .name{color:#a9e9d0}.num{color:var(--muted);font-size:12px;margin-right:6px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:1px solid var(--line);border-radius:12px;padding:11px 15px;background:#1c2b40;color:var(--text);font-weight:700;cursor:pointer}button.primary{background:var(--accent);color:#092018;border-color:var(--accent)}button:hover{filter:brightness(1.08)}.foot{text-align:center;color:var(--muted);font-size:12px;margin:24px 0}.celebrate{display:none;color:var(--accent);font-weight:800;margin-top:12px}
+@media(max-width:480px){body{padding:20px 13px}.panel{padding:17px}.lesson{padding:13px 11px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="tag">STUDENT PROGRESS</div><div class="pill">PROGRAMMING · 2026</div></div>
+ <h1>Programming<br>Course Tracker</h1>
+ <p class="sub">One lesson at a time. Check off each lesson as you complete it.</p>
+ <section class="panel">
+  <div class="stats"><div><h2>Your progress</h2><div class="muted" id="count">0 of 11 lessons completed</div></div><div class="percent" id="percent">0%</div></div>
+  <div class="track"><div class="fill" id="fill"></div></div>
+  <div class="muted" id="remaining">11 lessons left — keep going!</div>
+  <div class="celebrate" id="celebrate">🎉 All lessons completed. Amazing work!</div>
+ </section>
+ <section class="panel">
+  <h2>Course lessons</h2>
+  <div id="lessons"></div>
+  <div class="actions">
+   <button class="primary" id="share">Share tracker ↗</button>
+   <button id="reset">Reset progress</button>
+  </div>
+ </section>
+ <p class="foot">Your progress is saved on this device and in this browser. Each person who opens the link can track their own progress.</p>
+</main>
+<script>
+const topics=[
+"Introduction to Computer and Programming",
+"Introduction to Python",
+"Strings, Lists, Dictionaries & Tuples",
+"Python Conditions",
+"Loops and Iteration",
+"Functions",
+"Files and Errors",
+"Introduction to Relational Databases",
+"Searching",
+"Machine Learning for Beginners",
+"AI-Assisted Engineering, Prompts & Ethics"
+];
+const key="programming-course-tracker-v1";
+let completed=new Set();
+try{completed=new Set(JSON.parse(localStorage.getItem(key)||"[]"))}catch(e){}
+const root=document.getElementById("lessons");
+topics.forEach((topic,i)=>{
+ const item=document.createElement("div");item.className="lesson";item.tabIndex=0;item.setAttribute("role","checkbox");
+ const check=document.createElement("span");check.className="check";
+ const label=document.createElement("span");label.className="name";
+ const num=document.createElement("span");num.className="num";num.textContent=String(i+1).padStart(2,"0");
+ label.append(num,document.createTextNode(topic));item.append(check,label);root.append(item);
+ const toggle=()=>{completed.has(i)?completed.delete(i):completed.add(i);save();render()};
+ item.addEventListener("click",toggle);item.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle()}});
+ item.dataset.index=i;
+});
+function save(){localStorage.setItem(key,JSON.stringify([...completed]))}
+function render(){
+ document.querySelectorAll(".lesson").forEach(el=>{const yes=completed.has(Number(el.dataset.index));el.classList.toggle("done",yes);el.querySelector(".check").textContent=yes?"✓":"";el.setAttribute("aria-checked",String(yes))});
+ const n=completed.size,p=Math.round(n/topics.length*100);
+ document.getElementById("count").textContent=`${n} of ${topics.length} lessons completed`;
+ document.getElementById("percent").textContent=p+"%";
+ document.getElementById("fill").style.width=p+"%";
+ document.getElementById("remaining").textContent=n===topics.length?"You completed the whole course!":`${topics.length-n} lessons left — keep going!`;
+ document.getElementById("celebrate").style.display=n===topics.length?"block":"none";
+}
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("Reset all completed lessons on this device?")){completed.clear();save();render()}});
+document.getElementById("share").addEventListener("click",async()=>{
+ const data={title:"Programming Course Tracker",text:"Track your progress through the 11 programming lessons:",url:location.href};
+ try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);alert("Link copied!");}else{prompt("Copy this link:",location.href)}}catch(e){}
+});
+render();
+</script>
+</body>
+</html>
